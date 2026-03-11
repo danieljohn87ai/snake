@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nokia Snake</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(ellipse at center, #2a2a3a 0%, #0d0d12 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* ── Nokia 3310 Phone Body ── */
+    .phone {
+      background: linear-gradient(165deg,
+        #2e3f8e 0%,
+        #1e2e78 15%,
+        #162060 40%,
+        #0f1848 70%,
+        #0a1038 100%
+      );
+      border-radius: 22px 22px 36px 36px;
+      padding: 0 0 28px 0;
+      width: 216px;
+      box-shadow:
+        0 0 0 1.5px #060e2e,
+        3px 6px 0 #08102a,
+        0 12px 40px rgba(0,0,0,0.9),
+        inset 0 1px 0 rgba(120,160,255,0.18),
+        inset 1px 0 0 rgba(100,140,255,0.1),
+        inset -1px 0 0 rgba(0,0,0,0.4);
+      position: relative;
+      user-select: none;
+    }
+
+    /* Antenna stub top right */
+    .phone::before {
+      content: '';
+      position: absolute;
+      top: -14px;
+      right: 22px;
+      width: 10px;
+      height: 16px;
+      background: linear-gradient(180deg, #1e2e78, #0f1848);
+      border-radius: 4px 4px 0 0;
+      box-shadow:
+        0 0 0 1px #060e2e,
+        inset 1px 0 0 rgba(100,140,255,0.15);
+    }
+
+    /* Top edge highlight */
+    .phone::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 20px;
+      right: 20px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(120,160,255,0.25), transparent);
+      border-radius: 50%;
+    }
+
+    /* ── Top section: speaker + logo ── */
+    .phone-top {
+      padding: 14px 18px 8px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .speaker-grille {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+    }
+    .speaker-grille span {
+      width: 2px;
+      height: 6px;
+      background: rgba(0,0,0,0.5);
+      border-radius: 1px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    /* Nokia logo */
+    .nokia-logo {
+      text-align: center;
+      color: #c8d4f8;
+      font-size: 13px;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      font-family: 'Share Tech Mono', monospace;
+      text-shadow: 0 0 8px rgba(100,140,255,0.4), 0 1px 0 rgba(0,0,0,0.6);
+      padding-bottom: 2px;
+    }
+
+    /* ── Screen outer frame (the dark bezel) ── */
+    .screen-outer {
+      margin: 0 14px 12px 14px;
+      background: #0a0a10;
+      border-radius: 6px 6px 4px 4px;
+      padding: 5px;
+      box-shadow:
+        0 0 0 1px #04040a,
+        inset 0 2px 6px rgba(0,0,0,0.95),
+        inset 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    /* ── LCD Screen ── */
+    .screen {
+      background: #8faf5a;
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+      background-image: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(0,0,0,0.04) 3px,
+        rgba(0,0,0,0.04) 4px
+      );
+    }
+
+    .screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg,
+        rgba(255,255,255,0.12) 0%,
+        rgba(255,255,255,0.04) 30%,
+        transparent 60%,
+        rgba(0,0,0,0.06) 100%
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* HUD above canvas */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 5px 2px 5px;
+      font-size: 9px;
+      color: #1e3a10;
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 1px;
+      background: #8faf5a;
+    }
+
+    /* ── Navigation Section ── */
+    .nav-section {
+      margin: 0 14px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Soft keys row */
+    .soft-keys-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 6px;
+    }
+
+    .soft-key {
+      flex: 1;
+      height: 26px;
+      background: linear-gradient(180deg, #2a3d94 0%, #1a2878 50%, #111f60 100%);
+      border: 1px solid #0a1040;
+      border-top-color: #3a50a8;
+      border-left-color: #3040a0;
+      border-radius: 4px 4px 8px 8px;
+      cursor: pointer;
+      color: #a8bcf0;
+      font-size: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      box-shadow:
+        0 3px 0 #080e38,
+        0 4px 6px rgba(0,0,0,0.5);
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.05s, box-shadow 0.05s;
+    }
+    .soft-key:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #080e38;
+    }
+
+    /* ── D-Pad (Nokia 3310 style) ── */
+    .dpad {
+      display: grid;
+      grid-template-columns: 38px 40px 38px;
+      grid-template-rows: 30px 30px 30px;
+      gap: 2px;
+      width: fit-content;
+    }
+
+    .dpad-btn {
+      background: linear-gradient(180deg, #2a3d94 0%, #1a2878 50%, #111f60 100%);
+      border: 1px solid #0a1040;
+      border-top-color: #3a50a8;
+      border-left-color: #3040a0;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8aa0e0;
+      font-size: 11px;
+      transition: transform 0.05s, box-shadow 0.05s;
+      box-shadow: 0 3px 0 #080e38, 0 4px 5px rgba(0,0,0,0.4);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #080e38;
+      background: linear-gradient(180deg, #111f60, #1a2878);
+    }
+
+    /* Up button – rounded top */
+    #btn-up { border-radius: 10px 10px 4px 4px; }
+    /* Down button – rounded bottom */
+    #btn-down { border-radius: 4px 4px 10px 10px; }
+    /* Left button – rounded left */
+    #btn-left { border-radius: 10px 4px 4px 10px; }
+    /* Right button – rounded right */
+    #btn-right { border-radius: 4px 10px 10px 4px; }
+
+    .dpad-center {
+      background: radial-gradient(circle at 40% 35%, #3a50a8, #1a2878 50%, #0f1858);
+      border-radius: 50%;
+      font-size: 8px;
+      color: #a8bcf0;
+      letter-spacing: 0.5px;
+      border: 1px solid #0a1040;
+      border-top-color: #4a60c0;
+      box-shadow: 0 3px 0 #080e38, 0 4px 5px rgba(0,0,0,0.4);
+    }
+    .dpad-empty { visibility: hidden; }
+
+    /* ── Number Keys ── */
+    .numpad-section {
+      margin: 0 12px;
+    }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .num-btn {
+      background: linear-gradient(180deg, #2236a0 0%, #162080 50%, #0e186a 100%);
+      border: 1px solid #080e38;
+      border-top-color: #3248b8;
+      border-left-color: #2840b0;
+      border-radius: 6px 6px 10px 10px;
+      height: 28px;
+      cursor: pointer;
+      color: #c0ccf8;
+      font-size: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      box-shadow: 0 3px 0 #060c30, 0 4px 6px rgba(0,0,0,0.4);
+      transition: transform 0.05s, box-shadow 0.05s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .num-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #060c30;
+      background: linear-gradient(180deg, #0e186a, #162080);
+    }
+
+    /* Overlay message on screen */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(143, 175, 90, 0.92);
+      z-index: 20;
+      gap: 5px;
+    }
+    #overlay.hidden { display: none; }
+    #overlay-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #1e3a10;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    #overlay-sub {
+      font-size: 9px;
+      color: #1e3a10;
+      letter-spacing: 1px;
+      text-align: center;
+      line-height: 1.6;
+    }
+    #overlay-score {
+      font-size: 10px;
+      color: #1e3a10;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- Top: speaker + Nokia logo -->
+  <div class="phone-top">
+    <div class="speaker-grille">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="nokia-logo">Nokia</div>
+  </div>
+
+  <!-- LCD Screen -->
+  <div class="screen-outer">
+    <div class="screen" id="screen">
+      <div class="hud">
+        <span id="score-display">Score: 0</span>
+        <span id="level-display">Lv 1</span>
+      </div>
+      <canvas id="canvas" width="168" height="128"></canvas>
+
+      <div id="overlay">
+        <div id="overlay-title">Snake</div>
+        <div id="overlay-score"></div>
+        <div id="overlay-sub">Drücke OK<br>zum Starten</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-section">
+    <!-- Soft keys flanking the d-pad up button -->
+    <div class="soft-keys-row">
+      <button class="soft-key" id="btn-menu">Menu</button>
+      <button class="soft-key" id="btn-back">Names</button>
+    </div>
+
+    <!-- D-Pad -->
+    <div class="dpad">
+      <div class="dpad-empty"></div>
+      <button class="dpad-btn" id="btn-up">▲</button>
+      <div class="dpad-empty"></div>
+
+      <button class="dpad-btn" id="btn-left">◀</button>
+      <button class="dpad-btn dpad-center" id="btn-ok">OK</button>
+      <button class="dpad-btn" id="btn-right">▶</button>
+
+      <div class="dpad-empty"></div>
+      <button class="dpad-btn" id="btn-down">▼</button>
+      <div class="dpad-empty"></div>
+    </div>
+  </div>
+
+  <!-- Numpad -->
+  <div class="numpad-section">
+    <div class="numpad">
+      <button class="num-btn">1</button>
+      <button class="num-btn">2</button>
+      <button class="num-btn">3</button>
+      <button class="num-btn">4</button>
+      <button class="num-btn">5</button>
+      <button class="num-btn">6</button>
+      <button class="num-btn">7</button>
+      <button class="num-btn">8</button>
+      <button class="num-btn">9</button>
+      <button class="num-btn">*</button>
+      <button class="num-btn">0</button>
+      <button class="num-btn">#</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Audio Engine (Web Audio API – Nokia-style beeps) ──
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let ctx = null;
+
+function getCtx() {
+  if (!ctx) ctx = new AudioCtx();
+  return ctx;
+}
+
+function beep(freq, duration, type = 'square', gain = 0.18) {
+  const ac = getCtx();
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.connect(g);
+  g.connect(ac.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ac.currentTime);
+  g.gain.setValueAtTime(gain, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+  osc.start(ac.currentTime);
+  osc.stop(ac.currentTime + duration);
+}
+
+function playEat() {
+  beep(880, 0.07, 'square', 0.15);
+  setTimeout(() => beep(1200, 0.06, 'square', 0.12), 60);
+}
+
+function playGameOver() {
+  const notes = [440, 330, 220, 165];
+  notes.forEach((f, i) => setTimeout(() => beep(f, 0.18, 'square', 0.2), i * 160));
+}
+
+function playStart() {
+  const notes = [330, 440, 550, 660];
+  notes.forEach((f, i) => setTimeout(() => beep(f, 0.1, 'square', 0.15), i * 80));
+}
+
+function playMove() {
+  // subtle tick – only every few moves to avoid noise
+}
+
+// ── Game Constants ──
+const CELL = 8;          // px per cell
+const COLS = 21;         // canvas 168 / 8
+const ROWS = 16;         // canvas 128 / 8
+const LCD_BG   = '#8faf5a';
+const LCD_DARK = '#1e3a10';
+const LCD_MED  = '#4a7828';
+
+// ── Game State ──
+let snake, dir, nextDir, food, score, highScore, level, speed, gameLoop, state;
+// state: 'idle' | 'playing' | 'dead'
+
+const canvas = document.getElementById('canvas');
+const ctx2d   = canvas.getContext('2d');
+const overlay  = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlaySub   = document.getElementById('overlay-sub');
+const overlayScore = document.getElementById('overlay-score');
+const scoreEl  = document.getElementById('score-display');
+const levelEl  = document.getElementById('level-display');
+
+highScore = 0;
+state = 'idle';
+showOverlay('Snake', '', 'Drücke OK\nzum Starten');
+
+function showOverlay(title, scoreText, sub) {
+  overlayTitle.textContent = title;
+  overlayScore.textContent = scoreText;
+  overlaySub.innerHTML = sub.replace('\n', '<br>');
+  overlay.classList.remove('hidden');
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+}
+
+function initGame() {
+  snake = [
+    { x: 10, y: 8 },
+    { x: 9,  y: 8 },
+    { x: 8,  y: 8 },
+  ];
+  dir     = { x: 1, y: 0 };
+  nextDir = { x: 1, y: 0 };
+  score   = 0;
+  level   = 1;
+  speed   = 200;
+  spawnFood();
+  updateHUD();
+}
+
+function spawnFood() {
+  let pos;
+  do {
+    pos = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+  } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+  food = pos;
+}
+
+function updateHUD() {
+  scoreEl.textContent = 'Score: ' + score;
+  levelEl.textContent = 'Lv ' + level;
+}
+
+function step() {
+  dir = { ...nextDir };
+  const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+  // Wall collision
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+    endGame(); return;
+  }
+  // Self collision
+  if (snake.some(s => s.x === head.x && s.y === head.y)) {
+    endGame(); return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score += 10 * level;
+    if (score > highScore) highScore = score;
+    playEat();
+    spawnFood();
+    // Level up every 50 points
+    const newLevel = Math.floor(score / 50) + 1;
+    if (newLevel !== level) {
+      level = newLevel;
+      speed = Math.max(80, 200 - (level - 1) * 20);
+      restartLoop();
+    }
+    updateHUD();
+  } else {
+    snake.pop();
+  }
+
+  draw();
+}
+
+function restartLoop() {
+  clearInterval(gameLoop);
+  gameLoop = setInterval(step, speed);
+}
+
+function endGame() {
+  clearInterval(gameLoop);
+  state = 'dead';
+  playGameOver();
+  draw(); // final frame
+  setTimeout(() => {
+    showOverlay(
+      'Game Over',
+      'Score: ' + score + (score >= highScore ? '  ★' : '') + '\nBest: ' + highScore,
+      'Drücke OK\nfür Neustart'
+    );
+    overlayScore.innerHTML = 'Score: ' + score +
+      (score >= highScore ? ' ★' : '') +
+      '<br>Best: ' + highScore;
+  }, 800);
+}
+
+// ── Rendering ──
+function draw() {
+  // Clear
+  ctx2d.fillStyle = LCD_BG;
+  ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid dots (subtle)
+  ctx2d.fillStyle = 'rgba(58,92,42,0.12)';
+  for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      ctx2d.fillRect(x * CELL + 3, y * CELL + 3, 1, 1);
+    }
+  }
+
+  // Food – blinking dot style
+  const blink = Math.floor(Date.now() / 300) % 2 === 0;
+  if (blink || state !== 'playing') {
+    ctx2d.fillStyle = LCD_DARK;
+    // Nokia food: small square with outline
+    const fx = food.x * CELL + 1;
+    const fy = food.y * CELL + 1;
+    ctx2d.fillRect(fx, fy, CELL - 2, CELL - 2);
+    ctx2d.fillStyle = LCD_BG;
+    ctx2d.fillRect(fx + 2, fy + 2, CELL - 6, CELL - 6);
+  }
+
+  // Snake
+  snake.forEach((seg, i) => {
+    const x = seg.x * CELL;
+    const y = seg.y * CELL;
+    if (i === 0) {
+      // Head – solid filled block
+      ctx2d.fillStyle = LCD_DARK;
+      ctx2d.fillRect(x, y, CELL, CELL);
+      // Eyes
+      ctx2d.fillStyle = LCD_BG;
+      if (dir.x === 1) { // right
+        ctx2d.fillRect(x + 5, y + 1, 2, 2);
+        ctx2d.fillRect(x + 5, y + 5, 2, 2);
+      } else if (dir.x === -1) { // left
+        ctx2d.fillRect(x + 1, y + 1, 2, 2);
+        ctx2d.fillRect(x + 1, y + 5, 2, 2);
+      } else if (dir.y === -1) { // up
+        ctx2d.fillRect(x + 1, y + 1, 2, 2);
+        ctx2d.fillRect(x + 5, y + 1, 2, 2);
+      } else { // down
+        ctx2d.fillRect(x + 1, y + 5, 2, 2);
+        ctx2d.fillRect(x + 5, y + 5, 2, 2);
+      }
+    } else {
+      // Body segment
+      ctx2d.fillStyle = LCD_DARK;
+      ctx2d.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    }
+  });
+}
+
+// Animate food blink even when not moving (idle state after game over)
+function animateIdle() {
+  if (state !== 'playing') {
+    draw();
+    requestAnimationFrame(animateIdle);
+  }
+}
+
+// ── Controls ──
+function setDir(dx, dy) {
+  if (state !== 'playing') return;
+  // Prevent 180° reversal
+  if (dx !== 0 && dir.x === -dx) return;
+  if (dy !== 0 && dir.y === -dy) return;
+  nextDir = { x: dx, y: dy };
+}
+
+function pressOK() {
+  if (state === 'idle' || state === 'dead') {
+    getCtx(); // unlock audio
+    state = 'playing';
+    hideOverlay();
+    initGame();
+    playStart();
+    draw();
+    restartLoop();
+  }
+}
+
+// Button events
+document.getElementById('btn-up').addEventListener('click',    () => setDir(0, -1));
+document.getElementById('btn-down').addEventListener('click',   () => setDir(0,  1));
+document.getElementById('btn-left').addEventListener('click',   () => setDir(-1, 0));
+document.getElementById('btn-right').addEventListener('click',  () => setDir(1,  0));
+document.getElementById('btn-ok').addEventListener('click',     pressOK);
+document.getElementById('btn-menu').addEventListener('click',   pressOK);
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  switch (e.key) {
+    case 'ArrowUp':    case 'w': case 'W': setDir(0, -1); break;
+    case 'ArrowDown':  case 's': case 'S': setDir(0,  1); break;
+    case 'ArrowLeft':  case 'a': case 'A': setDir(-1, 0); break;
+    case 'ArrowRight': case 'd': case 'D': setDir(1,  0); break;
+    case 'Enter': case ' ':                pressOK();       break;
+  }
+  e.preventDefault();
+});
+
+// Touch swipe support
+let touchStart = null;
+canvas.addEventListener('touchstart', e => { touchStart = e.touches[0]; }, { passive: true });
+canvas.addEventListener('touchend', e => {
+  if (!touchStart) return;
+  const dx = e.changedTouches[0].clientX - touchStart.clientX;
+  const dy = e.changedTouches[0].clientY - touchStart.clientY;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    setDir(dx > 0 ? 1 : -1, 0);
+  } else {
+    setDir(0, dy > 0 ? 1 : -1);
+  }
+  touchStart = null;
+}, { passive: true });
+
+// Initial draw (empty board behind overlay)
+draw();
+</script>
+</body>
+</html>
